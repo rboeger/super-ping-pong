@@ -3,8 +3,8 @@ import * as powerUps from "./powerUps.js";
 const canvas = document.getElementById("pongCanvas");
 const ctx = canvas.getContext("2d");
 const hitSound = document.getElementById("hitSound");
-const titleSound = document.getElementById("titleSound");
-const skullSound = document.getElementById("skullSound");
+//const titleSound = document.getElementById("titleSound");
+//const skullSound = document.getElementById("skullSound");
 const startGameSound = document.getElementById("startGameSound");
 const skullActivateSound = document.getElementById("skullActivateSound");
 const roundOverSound = document.getElementById("roundOverSound");
@@ -22,6 +22,8 @@ const maxSpeed = 80;
 const fpsCap = 1000 / 60;  // set fps cap to 60 fps
 export let lastHit = 0;
 let playing = 0;
+let leftPaddleSelected = false;
+let rightPaddleSelected = false;
 
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
@@ -537,7 +539,7 @@ const addPowerUpToField = (powerUp, location) => {
         case "skullOnTheField":
             newPowerUp.src = "./static/SkullOnTheField2.jpg";
             newPowerUp.id = "skullOnTheField";
-            playSound(skullSound);
+            //playSound(skullSound);
             break;
         case "ballJump":
             newPowerUp.src = "./static/ballJump.jpg";
@@ -654,19 +656,16 @@ const enablePowerUp = (powerUp, ballObject) => {
 }
 
 const gameLoop = () => {
-    if (playing) {
-        tryToAddPowerUp();
-        handlePowerUpCollision();
-        update();
-        draw();
-        //getGamepadButtons();  // for debug purposes
-        handleGamepadButtons();
-        setTimeout(() => {
-            requestAnimationFrame(gameLoop);
-        }, fpsCap)
-    }
+    if (!playing) return;
+    
+    tryToAddPowerUp();
+    handlePowerUpCollision();
+    update();
+    draw();
+    handleGamepadButtons();
+    
+    requestAnimationFrame(gameLoop);
 }
-
 
 document.addEventListener("keyup", (e) => {
     if (e.key === "w" || e.key === "s") {
@@ -784,6 +783,105 @@ const clearCanvas = () => {
     score.style.display = "none";
 }
 
+const mouseOnLeftPaddle = (event) => {
+    const mouseX = event.clientX;
+    const mouseY = event.clientY;
+    if (mouseX < leftPaddle.x + defaultPaddleWidth && mouseX > leftPaddle.x &&
+    mouseY < leftPaddle.y + defaultPaddleHeight && mouseY > leftPaddle.y) {
+        return true;
+    }
+    return false; 
+}
+
+const mouseOnRightPaddle = (event) => {
+    const mouseX = event.clientX;
+    const mouseY = event.clientY;
+    if (mouseX < rightPaddle.x + defaultPaddleWidth && mouseX > rightPaddle.x &&
+    mouseY < rightPaddle.y + defaultPaddleHeight && mouseY > rightPaddle.y) {
+        return true;
+    }
+    return false; 
+}
+
+const touchLeftPaddle = (event) => {
+    const touch = event.touches[0];
+    const mouseX = touch.clientX;
+    if (mouseX < canvas.width / 2) {
+        return true;
+    }
+    return false;
+}
+
+const touchRightPaddle = (event) => {
+    const touch = event.touches[0];
+    const mouseX = touch.clientX;
+    if (mouseX > canvas.width / 2) {
+        return true;
+    }
+    return false;
+}
+
+document.addEventListener("mousedown", (event) => {
+    if (mouseOnLeftPaddle(event)) {
+        leftPaddleSelected = true;
+    }
+    if (mouseOnRightPaddle(event)) {
+        rightPaddleSelected = true;
+    }
+    console.log(leftPaddleSelected);
+})
+
+document.addEventListener("mouseup", () => {
+    leftPaddleSelected = false;
+    rightPaddleSelected = false;
+})
+
+// Throttle mouse movement updates
+let lastMouseMove = 0;
+const mouseMoveThrottle = 16; // ~60fps
+
+const handleMouseMove = (event) => {
+    const now = performance.now();
+    if (now - lastMouseMove < mouseMoveThrottle) return;
+    
+    lastMouseMove = now;
+    
+    if (leftPaddleSelected) {
+        leftPaddle.y = event.clientY - defaultPaddleHeight / 2;
+        getMouseLocationTimer = false;
+    }
+    if (rightPaddleSelected) {
+        rightPaddle.y = event.clientY - defaultPaddleHeight / 2;
+    }
+}
+
+document.addEventListener("mousemove", handleMouseMove);
+
+document.addEventListener("touchstart", (event) => {
+    if (touchLeftPaddle(event)) {
+        leftPaddleSelected = true;
+    }
+    if (touchRightPaddle(event)) {
+        rightPaddleSelected = true;
+    }
+    console.log(leftPaddleSelected);
+})
+
+document.addEventListener("touchend", () => {
+    leftPaddleSelected = false;
+    rightPaddleSelected = false;
+})
+
+document.addEventListener("touchmove", (event) => {
+    const touch = event.touches[0];
+    if (leftPaddleSelected) {
+        leftPaddle.y = touch.clientY - defaultPaddleHeight / 2;
+    }
+    if (rightPaddleSelected) {
+        rightPaddle.y = touch.clientY - defaultPaddleHeight / 2;
+    }
+})
+
 window.addEventListener("resize", () => {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -801,7 +899,7 @@ title.addEventListener('click', () => {
     const score = document.getElementById('score');
     title.style.display = "none";
     score.style.display = "block";
-    playSound(titleSound);
+    //playSound(titleSound);
     setBallSpeed(0, 12);
     updateScore();
     playing = 1;
